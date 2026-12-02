@@ -28,7 +28,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           mkdir -p work
+          gh release view stats >/dev/null 2>&1 || gh release create stats --title "Estatísticas (coletor automático)" --notes "Atualizado a cada 6 horas pelo workflow Coletar partidas."
           gh release download stats -D work -p 'stats.json' -p 'known.txt.gz' -p 'players.txt.gz' || true
+          # Primeira vez: começa das partidas que já tínhamos.
+          [ -f work/stats.json ] || cp collector/seed/stats.json work/
+          [ -f work/known.txt.gz ] || cp collector/seed/known.txt.gz work/
           ls -la work
       - name: Coletar
         env:
