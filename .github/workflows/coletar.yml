@@ -1,0 +1,45 @@
+name: Coletar partidas
+
+# Roda a cada 6 horas (mesmo com o PC desligado): coleta ~5h20 em 4 regiões ao mesmo tempo
+# e publica as estatísticas somadas na release "stats", que o app baixa sozinho.
+on:
+  schedule:
+    - cron: '17 */6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: coletar
+  cancel-in-progress: false
+
+jobs:
+  coletar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Baixar estatísticas anteriores
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p work
+          gh release download stats -D work -p 'stats.json' -p 'known.txt.gz' -p 'players.txt.gz' || true
+          ls -la work
+      - name: Coletar
+        env:
+          RIOT_API_KEY: ${{ secrets.RIOT_API_KEY }}
+        run: node collector/collector.mjs --work work --minutes 320 --regions BR1,EUW1,KR,VN2
+      - name: Publicar
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd work
+          files=""
+          for f in stats.json known.txt.gz players.txt.gz status.json; do [ -f "$f" ] && files="$files $f"; done
+          [ -n "$files" ] && gh release upload stats $files --clobber
