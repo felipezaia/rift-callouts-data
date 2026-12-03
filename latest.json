@@ -1,0 +1,16 @@
+{
+  "version": "0.25.2",
+  "file": "RiftCallouts.exe",
+  "sha256": "548cad7d876dbf4b6a3e41196467cd7f7a6b9a02f66f639902599d46ee371920",
+  "size": 90077598,
+  "notes": [
+    "Publicar estatísticas: o seu PC agora publica só as partidas que ele coletou, num arquivo separado (antes sobrescrevia o do coletor do GitHub com a soma de tudo)",
+    "O app do Leo soma: coletor do GitHub + partidas do seu PC + dados públicos"
+  ],
+  "date": "2026-12-03T00:38:26.862Z",
+  "setup": {
+    "file": "RiftCallouts-Setup.exe",
+    "sha256": "64a180e120bd7752d915bee013a83db2150ab96e0f1df52667e97981525d8d00",
+    "size": 101367120
+  }
+}
