@@ -1050,19 +1050,34 @@ var { values } = parseArgs({ options: {
   work: { type: "string", default: "work" },
   minutes: { type: "string", default: "320" },
   regions: { type: "string", default: "BR1,EUW1,KR,VN2" },
-  "timeline-rate": { type: "string", default: "0.3" }
+  "timeline-rate": { type: "string", default: "0.3" },
+  seed: { type: "string", default: "collector/seed" }
 } });
+var MARK = "github-v2";
 var W = values.work;
 var file = (n) => path3.join(W, n);
-var readGz = (n) => existsSync(file(n)) ? gunzipSync(readFileSync(file(n))).toString("utf8") : "";
+var readGz = (n) => {
+  const f = path3.isAbsolute(n) || n.startsWith("..") ? path3.resolve(W, n) : file(n);
+  return existsSync(f) ? gunzipSync(readFileSync(f)).toString("utf8") : "";
+};
 var started = Date.now();
 var gd = await loadGameData(path3.join(tmpdir(), "ddragon"));
 var patch = patchOf(gd.version);
-var prev = existsSync(file("stats.json")) ? JSON.parse(readFileSync(file("stats.json"), "utf8")) : void 0;
+var readStats = (f) => existsSync(f) ? JSON.parse(readFileSync(f, "utf8")) : void 0;
+var prev = readStats(file("stats.json"));
+var knownFile = "known.txt.gz";
+var reset = false;
+if (prev && prev.collector !== MARK) {
+  console.log("stats.json da release n\xE3o \xE9 s\xF3 do coletor: recome\xE7ando do ponto de partida.");
+  reset = true;
+  prev = readStats(path3.join(values.seed, "stats.json"));
+  knownFile = path3.join("..", values.seed, "known.txt.gz");
+  if (prev) prev.collector = MARK;
+}
 var samePatch = prev?.patch === patch;
 console.log(`Patch ${patch}. Acumulado anterior: ${prev ? `${prev.patch}, ${prev.totalMatches.reduce((a, b) => a + b, 0)} partidas` : "nenhum"}`);
 var db = new MatchDb(path3.join(mkdtempSync(path3.join(tmpdir(), "rc-")), "m.db"));
-var known = samePatch ? readGz("known.txt.gz").split("\n").filter(Boolean) : [];
+var known = samePatch ? readGz(knownFile).split("\n").filter(Boolean) : [];
 db.skipMany(known);
 var day = Date.now() - 24 * 36e5;
 db.restorePlayers(readGz("players.txt.gz").split("\n").filter(Boolean).map((l) => {
@@ -1096,7 +1111,8 @@ var total = mergeStats(samePatch ? [prev, fresh] : [fresh], patch);
 var totalN = total.totalMatches.reduce((a, b) => a + b, 0);
 total.sources = [{ name: "coletor autom\xE1tico (GitHub)", matches: totalN, generatedAt: (/* @__PURE__ */ new Date()).toISOString() }];
 total.generatedAt = (/* @__PURE__ */ new Date()).toISOString();
-if (freshN || !samePatch) writeFileSync(file("stats.json"), JSON.stringify(total));
+total.collector = MARK;
+if (freshN || !samePatch || reset) writeFileSync(file("stats.json"), JSON.stringify(total));
 writeFileSync(file("known.txt.gz"), gzipSync(db.allIds().join("\n")));
 writeFileSync(file("players.txt.gz"), gzipSync(db.playersSince(day).map((p) => `${p.puuid},${p.tier},${p.fetched}`).join("\n")));
 var status = {
